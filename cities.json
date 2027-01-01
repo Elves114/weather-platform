@@ -1,0 +1,96 @@
+{
+  "country": "MZ",
+  "region": "Southern Africa",
+  "cities": [
+    {
+      "key": "maputo",
+      "name": "Maputo",
+      "province": "Maputo",
+      "capital": true,
+      "lat": -25.9692,
+      "lon": 32.5732,
+      "population": 1100000
+    },
+    {
+      "key": "matola",
+      "name": "Matola",
+      "province": "Maputo",
+      "capital": false,
+      "lat": -25.9622,
+      "lon": 32.4589,
+      "population": 500000
+    },
+    {
+      "key": "beira",
+      "name": "Beira",
+      "province": "Sofala",
+      "capital": true,
+      "lat": -19.8436,
+      "lon": 34.8389,
+      "population": 500000
+    },
+    {
+      "key": "nampula",
+      "name": "Nampula",
+      "province": "Nampula",
+      "capital": true,
+      "lat": -15.1165,
+      "lon": 39.2666,
+      "population": 500000
+    },
+    {
+      "key": "chimoio",
+      "name": "Chimoio",
+      "province": "Manica",
+      "capital": true,
+      "lat": -19.1164,
+      "lon": 33.4833,
+      "population": 300000
+    },
+    {
+      "key": "nacala",
+      "name": "Nacala",
+      "province": "Nampula",
+      "capital": false,
+      "lat": -14.5428,
+      "lon": 40.6728,
+      "population": 200000
+    },
+    {
+      "key": "quelimane",
+      "name": "Quelimane",
+      "province": "Zambezia",
+      "capital": true,
+      "lat": -17.8786,
+      "lon": 36.8883,
+      "population": 300000
+    },
+    {
+      "key": "tete",
+      "name": "Tete",
+      "province": "Tete",
+      "capital": true,
+      "lat": -16.1564,
+      "lon": 33.5867,
+      "population": 200000
+    },
+    {
+      "key": "pemba",
+      "name": "Pemba",
+      "province": "Cabo Delgado",
+      "capital": true,
+      "lat": -12.9736,
+      "lon": 40.5178,
+      "population": 200000
+    },
+    {
+      "key": "xai-xai",
+      "name": "Xai-Xai",
+      "province": "Gaza",
+      "capital": true,
+      "lat": -25.0519,
+      "lon": 33.6442,
+      "population": 150000
+    }
+  ]
+}

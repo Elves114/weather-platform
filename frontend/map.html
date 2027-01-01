@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="pt-PT" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Platform Moçambique - Mapa Interativo</title>
+
+    <!-- Leaflet CSS (via CDN - mapa interativo) -->
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css"
+          integrity="sha256-sA+GZCR0QK3F1ksokdDvuBZ/8srjKyEAktorSvn+qbE=" crossorigin=""/>
+    
+    <!-- Font Awesome para ícones -->
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/min/font-awesome.min.css"
+          integrity="sha512-iesfaR18uJ2p0p4oR7cSc36ZlHyvqF7vQ1tPx03a68JlUeJRXa53pOhQa5KiqbH3xyQ6B9gm2JMiOdwNAQ=="
+          crossorigin="anonymous"/>
+
+    # CSS Custom - Estilo Windy-like
+    <style>
+        :root {
+            --primary: #1f78b4;
+            --primary-dark: #145895;
+            --secondary: #ffa500;
+            --success: #2ecc71;
+            --info: #3498db;
+            --warning: #f39c12;
+            --light: #f8f9fa;
+            --dark: #343a40;
+            --muted: #6c757d;
+            --background: #f5f7fa;
+            --card-bg: #ffffff;
+            --sidebar-bg: #f8f9fa;
+            --border: #dee2e6;
+            --legend-bg: rgba(255,255,255,0.9);
+        }
+
+        .dark-theme {
+            --background: #1a1a2e;
+            --card-bg: #16213e;
+            --primary: #4a90e2;
+            --primary-dark: #357ab8;
+            --sidebar-bg: #1e2d41;
+            --muted: #a5b4c8;
+            --border: #354a5e;
+            --legend-bg: rgba(25,45,65,0.9);
+        }
+
+        /* Layout principal */
+        #map {
+            height: 100vh;
+            width: 100%;
+        }
+
+        /* Sidebar lateral */
+        .leaflet-left,
+        .leaflet-bottom {
+            z-index: 1000 !important;
+        }
+
+        .sidebar {
+            width: 320px;
+            background: var(--sidebar-bg);
+            padding: 1rem;
+            border-left: 2px var(--border);
+            height: 100vh;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+
+        .sidebar-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px var(--border);
+            color: var(--dark);
+        }
+
+        /* Seletor de camadas */
+        .layer-option {
+            display: block;
+            padding: 0.6rem 0.8rem;
+            margin: 0.3rem 0;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.85rem;
+            color: var(--muted);
+            border: 1px solid transparent;
+        }
+
+        .layer-option:hover {
+            background: rgba(31, 120, 180, 0.1);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .layer-option.active {
+            background: rgba(31, 120, 180, 0.15);
+            color: var(--primary);
+            border-color: var(--primary);
+            font-weight: 500;
+        }
+
+        .layer-option .fa {
+            margin-right: 0.5rem;
+            width: 16px;
+            text-align: center;
+        }
+
+        /* Lista de cidades na sidebar */
+        .city-item {
+            padding: 0.5rem 0.8rem;
+            margin: 0.2rem 0;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            color: var(--muted);
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .city-item:hover {
+            background: rgba(31, 120, 180, 0.1);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .city-item.active {
+            background: rgba(31, 120, 180, 0.2);
+            color: var(--primary);
+            border-color: var(--primary);
+            font-weight: 500;
+        }
+
+        /* Topo da página - Search + coords */
+        .top-bar {
+            background: var(--card-bg);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            border: 1px solid var(--border);
+        }
+
+        .search-box {
+            padding: 0.5rem;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+
+        .coordinates {
+            font-family: monospace;
+            font-size: 0.8rem;
+            color: var(--muted);
+            background: var(--background);
+            padding: 0.3rem 0.5rem;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+        }
+
+        /* Timeline na parte inferior */
+        .timeline {
+            background: var(--card-bg);
+            padding: 0.5rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            border: 1px solid var(--border);
+        }
+
+        .timeline-btn {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            margin: 0 2px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .timeline-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .timeline-btn:hover:not(.active) {
+            background: rgba(31, 120, 180, 0.1);
+        }
+
+        /* Legenda na parte inferior direita */
+        .legend-panel {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--legend-bg);
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            min-width: 200px;
+            max-width: 300px;
+        }
+
+        .legend-title {
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .legend-color {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border-radius: 3px;
+            margin-right: 0.5rem;
+            flex-shrink: 0;
+        }
+
+        .legend-label {
+            font-size: 0.75rem;
+            color: var(--muted);
+        }
+
+        /* Controles da Leaflet */
+        .leaflet-control-zoom,
+        .leafful-control-scale {
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        /* Responsivo */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 100%;
+                border-left: none;
+                border-bottom: 2px var(--border);
+                border-top: 2px var(--border);
+                height: auto;
+                flex-shrink: 0;
+            }
+
+            .top-bar {
+                margin-bottom: 0.5rem;
+            }
+
+            .legend-panel {
+                position: fixed;
+                bottom: 10px;
+                right: 10px;
+                width: calc(100vw - 20px);
+                max-width: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============================================================= -->
+    --> TOPO DA PÁGINA: Pesquisa + Coordenadas do Cursor
+    <!-- ============================================================= -->
+    <div class="top-bar">
+        <div class="row g-2">
+            <div class="col-6">
+                <input class="search-box" type="text"
+                       id="map-city-search"
+                       placeholder="Buscar cidade (ex: Maputo)..."
+                       onkeyup="searchCityOnMap(this.value)">
+            </div>
+            <div class="col-6 text-end">
+                <span id="cursor-coords" class="coordinates">Coordenadas: --, --</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================= -->
+    --> MAPA INTERATIVO (Leaflet.js)
+    <!-- ============================================================= -->
+    <div id="map"></div>
+
+    <!-- ============================================================= -->
+    --> SIDEBAR LATERAL (Esquerda - Camadas + Cidades)
+    <!-- ============================================================= -->
+    <div class="sidebar">
+        <div class="sidebar-title">
+            <i class="fas fa-layer-group me-2"></i>Seletor de Camadas
+        </div>
+
+        <!-- Camadas do OpenWeatherMap -->
+        <div id="layers-list">
+            <!-- Será preenchido por JavaScript -->
+        </div>
+
+        <hr style="margin: 1rem 0;">
+        
+        <span class="sidebar-title">
+            <i class="fas fa-city me-2"></i>Cidades
+        </span>
+        <div id="cities-list">
+            <!-- Será preenchido por JavaScript -->
+        </div>
+    </div>
+
+    <!-- ============================================================= -->
+    --> TIMELINE (Inferior - Navegação Previsão)
+    <!-- ============================================================= -->
+    <div class="timeline">
+        <span class="timeline-btn active" data-time="now">Agora</span>
+        <span class="timeline-btn" data-time="+3h">+3h</span>
+        <span class="timeline-btn" data-time="+6h">+6h</span>
+        <span class="timeline-btn" data-time="+9h">+9h</span>
+        <span class="timeline-btn" data-time="+12h">+12h</span>
+        <span class="timeline-btn" data-time="+24h">+24h</span>
+        <span class="timeline-btn" data-time="+48h">+48h</span>
+        <span class="timeline-btn" data-time="+72h">+72h</span>
+        <span class="timeline-btn" data-time="+120h">+5 dias</span>
+    </div>
+
+    <!-- ============================================================= -->
+    --> LENDA (Inferior Direita)
+    <!-- ============================================================= -->
+    <div class="legend-panel">
+        <div class="legend-title">Escala de Temperatura</div>
+        <div class="legend-color" style="background: #2c7bb6;"></span> ≤ 15°C</div>
+        <div class="legend-color" style="background: #00a6ca;"></span> 15-18°C</div>
+        <div class="legend-color" style="background: #00ccbf;"></span> 18-20°C</div>
+        <div class="legend-color" style="background: #90eb9d;"></span> 20-22°C</div>
+        <div class="legend-color" style="background: #fde725;"></span> 22-24°C</div>
+        <div class="legend-color" style="background: #f46d43;"></span> 24-26°C</div>
+        <div class="legend-color" style="background: #d73027;"></span> 26-28°C</div>
+        <div class="legend-color" style="background: #a50026;"></span> ≥ 31°C</div>
+        
+        <div class="legend-title" style="margin-top: 1rem;">Condições Climáticas</div>
+        <div style="display: flex; gap: ; margin-top: 0.5rem;">
+            <div style="background: #fde725; color: white; padding: 2px 4px; border-radius: 3px; font-size: 0.7rem;">Soleado</div>
+            <div style="background: #6baed6; color: white; padding: 2px 4px; border-radius: 3px; font-size: 0.7rem;">Nublado</div>
+            <div style="background: #3182bd; color: white; padding: 2px 4px; border-radius: 3px; font-size: 0.7rem;">Chuva</div>
+            <div style="background: #90eb9d; color: white; padding: 2px 4px; border-radius: 3px; font-size: 0.7rem;">Parcialmente nublado</div>
+        </div>
+    </div>
+
+    <!-- ============================================================= -->
+    --> JavaScript Leaflet + Lógica do Mapa
+    <!-- ============================================================= -->
+    <script>
+        // =============================================================
+        // CONFIGURATION GLOBAL
+        // =============================================================
+        let map = null;
+        let baseLayer = null;
+        let overlayLayers = {};
+        let currentLayer = 'temp'; // temperatura por defeito
+        let cityMarkers = {};
+        let userMarker = null;
+        let cursorCoords = { lat: 0, lng: 0 };
+
+        const MOZAMBIQUE_CITIES = {
+            maputo: { name: 'Maputo', coords: { lat: -25.9692, lon: 32.5732 }, population: '1.1M' },
+            matola: { name: 'Matola', coords: { lat: -25.9622, lon: 32.4589 }, population: '500K' },
+            beira: { name: 'Beira', coords: { lat: -19.8436, lon: 34.8389 }, population: '500K' },
+            nampula: { name: 'Nampula', coords: { lat: -15.1165, lon: 39.2666 }, population: '500K' },
+            chimoio: { name: 'Chimoio', coords: { lat: -19.1164, lon: 33.4833 }, population: '300K' },
+            nacala: { name: 'Nacala', coords: { lat: -14.5428, lon: 40.6728 }, population: '200K' },
+            quelimane: { name: 'Quelimane', coords: { lat: -17.8786, lon: 36.8883 }, population: '300K' },
+            tete: { name: 'Tete', coords: { lat: -16.1564, lon: 33.5867 }, population: '200K' },
+            pemba: { name: 'Pemba', coords: { lat: -12.9736, lon: 40.5178 }, population: '200K' },
+            'xai-xai': { name: 'Xai-Xai', coords: { lat: -25.0519, lon: 33.6442 }, population: '150K' }
+        };
+
+        // Estado da timeline
+        let currentTimeIndex = 0;
+        const timelineData = [
+            { label: 'Agora', hours: 0 },
+            { label: '+3h', hours: 3 },
+            { label: '+6h', hours: 6 },
+            { label: '+9h', hours: 9 },
+            { label: '+12h', hours: 12 },
+            { label: '+24h', hours: 24 },
+            { label: '+48h', hours: 48 },
+            { label: '+72h', hours: 72 },
+            { label: '+5 dias', hours: 120 }
+        ];
+
+        // =====================================================================
+        // INICIALIZAR MAPA Leaflet
+        // =====================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            initMap();
+            initEventListeners();
+        });
+
+        function initMap() {
+            // Centro de Moçambique
+            const centerLat = -18.6657;
+            const centerLng = 35.5296;
+
+            // Criar mapa
+            map = L.map('map', {
+                center: [centerLat, centerLng],
+                zoom: 5,
+                layers: [],
+                preferCanvas: true,
+                attributionControl: false  // Controlaremos nós mesmos
+            });
+
+            // Adicionar camada base OpenStreetMap
+            baseLayer = L.tileLayer(
+                'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                {
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                    maxZoom: 18,
+                    minZoom: 3
+                }
+            ).addTo(map);
+
+            // Adicionar camadas do OpenWeatherMap (inicialmente desativadas)
+            addOverlayLayers();
+
+            // Adicionar controles
+            L.control.zoom({ position: 'topright' }).addTo(map);
+            L.control.scale().addTo(map);
+
+            // Adicionar eventos
+            map.on('overlayadd', function(e) {
+                console.log('Layer added:', e.layer);
+            });
+
+            map.on('overlayremove', function(e) {
+                console.log('Layer removed:', e.layer);
+            });
+
+            // Evento de clique no mapa (para coordenadas)
+            map.on('click', function(e) {
+                cursorCoords = e.latlng;
+                document.getElementById('cursor-coords').textContent =
+                    `Coordenadas: ${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)}`;
+            });
+
+            // Inicializar cidades no mapa
+            addCityMarkers();
+        }
+
+        // Adicionar todas as camadas do OpenWeatherMap
+        function addOverlayLayers() {
+            // Tiles via proxy do backend: a chave fica no servidor
+            const layersConfig = {
+                'temp': {
+                    'name': 'Temperatura',
+                    'color': '#e31a1c',
+                    'icon': 'thermometer-half'
+                },
+                'wind': {
+                    'name': 'Vento',
+                    'color': '#1f78b4',
+                    'icon': 'wind'
+                },
+                'precipitation': {
+                    'name': 'Chuva',
+                    'color': '#b2df8a',
+                    'icon': 'cloud-rain'
+                },
+                'clouds': {
+                    'name': 'Nuvens',
+                    'color': '#31a354',
+                    'icon': 'cloud'
+                },
+                'pressure': {
+                    'name': 'Pressão',
+                    'color': '#ff7f00',
+                    'icon': 'tint'
+                }
+            };
+
+            for (const [key, config] of Object.entries(layersConfig)) {
+                const layerUrl = `/api/tiles/${key}/{z}/{x}/{y}.png`;
+
+                overlayLayers[key] = L.tileLayer(layerUrl, {
+                    attribution: '&copy; <a href="https://openweathermap.org/">OpenWeatherMap</a> contributors',
+                    opacity: 0.8,
+                    maxZoom: 18,
+                    detectRetina: true
+                });
+
+                // Adicionar legenda para esta camada
+                addLayerLegend(key, config);
+            }
+
+            // Definir temperatura como camada ativa por defeito
+            setLayer('temp');
+        }
+
+        // Adicionar legenda para cada camada
+        function addLayerLegend(layerKey, config) {
+            const legendHtml = `
+                <div style="background: white; padding: 5px; font-size: 0.7rem; border-radius: 4px; margin-bottom: 5px;">
+                    <span style="color: ${config.color}; font-weight: bold; margin-right: 4px;">●</span> ${config.name}
+                </div>
+            `;
+            // Inserir no seletor lateral
+            const layersList = document.getElementById('layers-list');
+            if (layersList) {
+                layersList.innerHTML += legendHtml;
+            }
+        }
+
+        // Adicionar marcadores das cidades
+        function addCityMarkers() {
+            const citiesListDiv = document.getElementById('cities-list');
+            
+            for (const [key, info] of Object.entries(MOZAMBIQUE_CITIES)) {
+                const { name, coords, population } = info;
+                
+                const marker = L.marker([coords.lat, coords.lon], {
+                    icon: L.icon({
+                        iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png',
+                        iconShadow: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
+                        iconSize: [25, 41],
+                        iconAnchor: [12, 41],
+                        popupAnchor: [1, -34]
+                    })
+                }).addTo(map);
+
+                // Popup com dados da cidade
+                const popupContent = `
+                    <div style="min-width: 200px; font-family: sans-serif;">
+                        <h4 style="margin:0 0 5px 0; color: var(--primary);">${name}</h4>
+                        <p><strong>Província:</strong> ${key.replace('-', ' ').replace('maputo', 'Maputo').replace('xai-xai', 'Xai-Xai')}</p>
+                        <p><strong>População:</strong> ${population}</p>
+                        <p><strong>Coordenadas:</strong> ${coords.lat.toFixed(2)}, ${coords.lon.toFixed(2)}</p>
+                        <hr style="margin: 5px 0;">
+                        <p><small>Clique para detalhes</small></p>
+                    </div>
+                `;
+
+                marker.bindPopup(popupContent);
+
+                // Guardar referência
+                cityMarkers[key] = marker;
+
+                // Adicionar à lista sidebar
+                if (cityMarkers[key]) {
+                    const cityHtml = `
+                        <div class="city-item" onclick="selectCityMarker('${key}')">
+                            <i class="fas fa-map-marker-alt me-2"></i>${name}
+                        </div>
+                    `;
+                    if (citiesListDiv) {
+                        citiesListDiv.innerHTML += cityHtml;
+                    }
+                }
+            }
+        }
+
+        // Selecionar cidade na sidebar -> abrir popup
+        function selectCityMarker(cityKey) {
+            const marker = cityMarkers[cityKey];
+            if (marker) {
+                map.flyTo(marker.getLatLng(), 8);
+                marker.openPopup();
+            }
+        }
+
+        // Definir qual camada está ativa
+        function setLayer(layerName) {
+            currentLayer = layerName;
+
+            // Remover a classe 'active' de todas as camadas
+            document.querySelectorAll('.layer-option').forEach(btn => btn.classList.remove('active'));
+
+            // Adicionar classe 'active' à selecionada
+            const activeBtn = document.querySelector(`.layer-option[data-layer="${layerName}"]`);
+            if (activeBtn) {
+                activeBtn.classList.add('active');
+            }
+
+            // Mostrar/ocultar camadas
+            for (const [key, layer] of Object.entries(overlayLayers)) {
+                if (key === layerName) {
+                    layer.addTo(map);
+                } else {
+                    map.removeLayer(layer);
+                }
+            }
+        }
+
+        // Event listeners para seletor de camadas
+        function initEventListeners() {
+            // Seletor de camadas
+            document.querySelectorAll('.layer-option').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const layer = this.getAttribute('data-layer');
+                    setLayer(layer);
+                });
+            });
+
+            // Timeline buttons
+            document.querySelectorAll('.timeline-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    // Remover active de todos
+                    document.querySelectorAll('.timeline-btn').forEach(b => b.classList.remove('active'));
+                    // Adicionar active ao clicado
+                    this.classList.add('active');
+                    
+                    const hours = parseInt(this.getAttribute('data-time'));
+                    // Aqui seria carregar dados da previsão para este timestamp
+                    updateTimelineData(hours);
+                });
+            });
+
+            // Search city
+            const searchInput = document.getElementById('map-city-search');
+            if (searchInput) {
+                searchInput.addEventListener('keyup', (e) => {
+                    if (e.key === 'Enter') {
+                        const query = e.target.value.trim();
+                        searchCityOnMap(query);
+                    }
+                });
+            }
+        }
+
+        // Atualizar dados da timeline
+        function updateTimelineData(hours) {
+            // Aqui seria buscado dados da forecast API para este timestamp
+            // Por enquanto, mostrar aviso
+            alert(`Visualização para ${hours} horas ahead - funcionalidade em desenvolvimento`);
+        }
+
+        // Buscar cidade no mapa
+        function searchCityOnMap(query) {
+            if (!query || query.length < 2) return;
+
+            fetch(`${API_BASE}/search?q=${query}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success && data.data && data.data.length > 0) {
+                        const city = data.data[0];
+                        const coords = MOZAMBIQUE_CITIES[city.key];
+                        if (coords) {
+                            map.flyTo([coords.lat, coords.lon], 8);
+                            // Encontrar e abrir popup do marcador
+                            const marker = Object.values(cityMarkers).find(m => 
+                                m.getLatLng().lat === coords.lat && m.getLatLng().lng === coords.lng);
+                            if (marker) marker.openPopup();
+                        }
+                    }
+                })
+                .catch(err => console.error('Erro na busca:', err));
+        }
+    </script>
+</body>
+</html>
