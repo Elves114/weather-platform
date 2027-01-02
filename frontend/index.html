@@ -4,6 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Weather MZ — Moçambique</title>
+    <meta name="description" content="Clima atual e previsão de 5 dias para as 10 principais cidades de Moçambique: temperatura, chuva, vento e índice UV.">
+    <meta name="theme-color" content="#0B4F6C">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="pt_MZ">
+    <meta property="og:title" content="Weather MZ — Clima e previsão em Moçambique">
+    <meta property="og:description" content="Clima atual e previsão de 5 dias para as 10 principais cidades de Moçambique.">
+    <meta property="og:image" content="/og-image.png">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 
     <!-- Define o tema antes do primeiro paint (evita flicker) -->
     <script>
@@ -22,7 +30,10 @@
            Temas — variáveis obrigatórias por tema
            ========================================================================== */
         :root {
-            --font-main: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+            --font-main: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            --chart-height: clamp(260px, 34vw, 340px);
+            --radius-card: 14px;
+            --radius-control: 10px;
         }
 
         html[data-theme="lite"] {
@@ -32,12 +43,34 @@
             --border-subtle: 1px solid #E2E8F0;
             --backdrop-blur: none;
             --text-primary: #0F172A;
-            --text-secondary: #64748B;
+            --text-secondary: #526075;
             --accent-temp: #2563EB;
-            --accent-rain: #F59E0B;
+            --accent-rain: #0E7490;
             --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.04);
-            --chart-grid: #E2E8F0;
             --header-border: rgba(226, 232, 240, 0.9);
+            --skeleton-base: #E6EBF1;
+            --skeleton-shine: #F5F8FB;
+            --uv-extreme: #B91C1C;
+            --uv-high: #A16207;
+
+            /* Gráfico — tema claro */
+            --chart-grid: rgba(100, 116, 139, 0.16);
+            --chart-axis-text: #64748B;
+            --chart-axis-line: rgba(100, 116, 139, 0.28);
+            --chart-temp-line: #2563EB;
+            --chart-temp-area: #2563EB;
+            --chart-rain-fill: #0891B2;
+            --chart-rain-stroke: #0E7490;
+            --chart-dot-fill: #FFFFFF;
+            --chart-dot-halo: rgba(37, 99, 235, 0.14);
+            --chart-label-temp: #1D4ED8;
+            --chart-label-rain: #0E7490;
+            --chart-label-halo: #FFFFFF;
+            --chart-hover-band: rgba(37, 99, 235, 0.06);
+            --chart-tooltip-bg: rgba(255, 255, 255, 0.97);
+            --chart-tooltip-border: rgba(148, 163, 184, 0.35);
+            --chart-tooltip-text: #0F172A;
+            --chart-tooltip-muted: #64748B;
         }
 
         html[data-theme="dark-z"] {
@@ -49,10 +82,32 @@
             --text-primary: #F8FAFC;
             --text-secondary: #94A3B8;
             --accent-temp: #38BDF8;
-            --accent-rain: #FBBF24;
+            --accent-rain: #22D3EE;
             --shadow-card: 0 8px 28px rgba(0, 0, 0, 0.32);
-            --chart-grid: rgba(148, 163, 184, 0.22);
             --header-border: rgba(148, 163, 184, 0.18);
+            --skeleton-base: rgba(148, 163, 184, 0.16);
+            --skeleton-shine: rgba(148, 163, 184, 0.32);
+            --uv-extreme: #FCA5A5;
+            --uv-high: #FCD34D;
+
+            /* Gráfico — tema escuro translúcido */
+            --chart-grid: rgba(148, 163, 184, 0.14);
+            --chart-axis-text: #94A3B8;
+            --chart-axis-line: rgba(148, 163, 184, 0.3);
+            --chart-temp-line: #38BDF8;
+            --chart-temp-area: #38BDF8;
+            --chart-rain-fill: #22D3EE;
+            --chart-rain-stroke: #67E8F9;
+            --chart-dot-fill: #0F172A;
+            --chart-dot-halo: rgba(56, 189, 248, 0.18);
+            --chart-label-temp: #7DD3FC;
+            --chart-label-rain: #67E8F9;
+            --chart-label-halo: #0F172A;
+            --chart-hover-band: rgba(148, 163, 184, 0.08);
+            --chart-tooltip-bg: rgba(15, 23, 42, 0.95);
+            --chart-tooltip-border: rgba(148, 163, 184, 0.3);
+            --chart-tooltip-text: #F8FAFC;
+            --chart-tooltip-muted: #94A3B8;
         }
 
         html[data-theme="dark-z"] {
@@ -134,7 +189,7 @@
             text-decoration: none;
             font-size: 0.95rem;
             padding: 8px 14px;
-            border-radius: 999px;
+            border-radius: 8px;
             white-space: nowrap;
         }
 
@@ -148,7 +203,6 @@
             color: var(--text-primary);
             background: var(--bg-surface);
             border: var(--border-subtle);
-            box-shadow: var(--shadow-card);
         }
 
         .header-actions {
@@ -170,8 +224,14 @@
             padding: 8px 14px;
             background: var(--bg-surface);
             border: var(--border-subtle);
-            border-radius: 999px;
+            border-radius: var(--radius-control);
             color: var(--text-secondary);
+        }
+
+        .search:focus-within {
+            border-color: var(--accent-temp);
+            outline: 2px solid var(--accent-temp);
+            outline-offset: 2px;
         }
 
         .search input {
@@ -195,9 +255,12 @@
             right: 0;
             z-index: 30;
             overflow: hidden;
+            margin: 0;
+            padding: 4px;
+            list-style: none;
             background: var(--bg-surface);
             border: var(--border-subtle);
-            border-radius: 14px;
+            border-radius: var(--radius-control);
             box-shadow: var(--shadow-card);
         }
 
@@ -211,8 +274,9 @@
             justify-content: space-between;
             gap: 12px;
             width: 100%;
-            padding: 10px 14px;
+            padding: 10px 12px;
             border: 0;
+            border-radius: 6px;
             background: transparent;
             color: var(--text-primary);
             font: inherit;
@@ -221,9 +285,13 @@
         }
 
         .search-item:hover,
-        .search-item:focus-visible {
+        .search-item[aria-selected="true"] {
             background: var(--bg-surface-hover);
-            outline: none;
+        }
+
+        .search-item:focus-visible {
+            outline: 2px solid var(--accent-temp);
+            outline-offset: -2px;
         }
 
         .search-meta {
@@ -244,7 +312,7 @@
             padding: 8px 14px;
             background: var(--bg-surface);
             border: var(--border-subtle);
-            border-radius: 999px;
+            border-radius: var(--radius-control);
             color: var(--text-primary);
             font: inherit;
             font-size: 0.9rem;
@@ -279,6 +347,62 @@
             display: block;
         }
 
+        .view-title {
+            margin: 0 0 16px;
+            font-size: 1.125rem;
+            font-weight: 650;
+            line-height: 1.3;
+            color: var(--text-primary);
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--accent-temp);
+            outline-offset: 2px;
+        }
+
+        .skeleton {
+            display: inline-block;
+            height: 0.85em;
+            width: 4.5em;
+            border-radius: 6px;
+            vertical-align: middle;
+            background: linear-gradient(90deg,
+                var(--skeleton-base) 25%,
+                var(--skeleton-shine) 37%,
+                var(--skeleton-base) 63%);
+            background-size: 400% 100%;
+            animation: skeleton-shimmer 1.4s ease infinite;
+        }
+
+        .skeleton--hero-temp {
+            height: 0.7em;
+            width: 2.1em;
+        }
+
+        .skeleton--block {
+            display: block;
+            width: 100%;
+            height: 72%;
+            border-radius: var(--radius-control);
+        }
+
+        @keyframes skeleton-shimmer {
+            0% { background-position: 100% 50%; }
+            100% { background-position: 0 50%; }
+        }
+
         .bento {
             display: grid;
             grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
@@ -289,7 +413,7 @@
         .card {
             background: var(--bg-surface);
             border: var(--border-subtle);
-            border-radius: 18px;
+            border-radius: var(--radius-card);
             box-shadow: var(--shadow-card);
             backdrop-filter: var(--backdrop-blur);
             -webkit-backdrop-filter: var(--backdrop-blur);
@@ -405,31 +529,84 @@
             overflow-wrap: anywhere;
         }
 
+        .metric-value-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 4px 8px;
+        }
+
+        .metric-note {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .uv-level--extreme { color: var(--uv-extreme); }
+        .uv-level--high { color: var(--uv-high); }
+
+        /* ------------------------------------------------------------------
+           Subconjunto mínimo de utilitários Bootstrap 5 usados no cartão.
+           Incluído inline para o dashboard continuar 100% self-contained
+           (sem CDN, que pode estar bloqueado no ambiente do utilizador).
+           ------------------------------------------------------------------ */
+        .p-3 { padding: 1rem !important; }
+        .p-md-4 { }
+        @media (min-width: 768px) {
+            .p-md-4 { padding: 1.5rem !important; }
+        }
+        .d-flex { display: flex !important; }
+        .flex-wrap { flex-wrap: wrap !important; }
+        .align-items-center { align-items: center !important; }
+        .justify-content-between { justify-content: space-between !important; }
+        .gap-2 { gap: 0.5rem !important; }
+        .gap-3 { gap: 1rem !important; }
+        .mb-0 { margin-bottom: 0 !important; }
+        .mb-2 { margin-bottom: 0.5rem !important; }
+        .mt-3 { margin-top: 1rem !important; }
+        .small { font-size: 0.85rem !important; }
+
         .forecast-card {
             margin-top: 16px;
-            padding: 20px 24px 24px;
+            min-width: 0;
+        }
+
+        .forecast-heading {
             min-width: 0;
         }
 
         .forecast-header {
-            display: flex;
-            align-items: baseline;
-            justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
-            margin-bottom: 8px;
+            margin-bottom: 6px;
         }
 
+        .forecast-header h1,
         .forecast-header h2 {
             margin: 0;
             font-size: 1.15rem;
+            line-height: 1.25;
+        }
+
+        .forecast-header .view-title {
+            margin-bottom: 4px;
+        }
+
+        .metric-top + .metric-value-group {
+            align-items: baseline;
+        }
+
+        .forecast-source {
+            margin-top: 2px;
+            color: var(--text-secondary);
+            font-size: 0.82rem;
         }
 
         .chart-legend {
             display: flex;
-            gap: 16px;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 16px;
             color: var(--text-secondary);
-            font-size: 0.85rem;
+            font-size: 0.82rem;
         }
 
         .legend-item {
@@ -441,7 +618,7 @@
         .legend-line {
             width: 22px;
             height: 0;
-            border-top: 3px solid var(--accent-temp);
+            border-top: 3px solid var(--chart-temp-line);
             border-radius: 2px;
         }
 
@@ -449,13 +626,21 @@
             width: 12px;
             height: 12px;
             border-radius: 3px;
-            background: var(--accent-rain);
+            background: linear-gradient(to bottom, var(--chart-rain-fill), var(--chart-rain-stroke));
+            opacity: 0.85;
         }
 
         .chart-wrap {
+            position: relative;
             width: 100%;
-            height: 320px;
+            height: var(--chart-height);
+            min-height: 250px;
             margin-top: 4px;
+        }
+
+        .chart-host {
+            width: 100%;
+            height: 100%;
         }
 
         .chart {
@@ -463,64 +648,254 @@
             width: 100%;
             height: 100%;
             overflow: visible;
+            touch-action: pan-y;
+            -webkit-user-select: none;
+            user-select: none;
         }
 
         .chart-grid line {
             stroke: var(--chart-grid);
             stroke-width: 1;
+            shape-rendering: crispEdges;
+        }
+
+        .chart-baseline {
+            stroke: var(--chart-axis-line);
+            stroke-width: 1;
         }
 
         .chart-axis text,
         .chart-axis-title {
-            fill: var(--text-secondary);
-            font-size: 12px;
+            fill: var(--chart-axis-text);
+            font-size: 11px;
             font-family: var(--font-main);
+            font-variant-numeric: tabular-nums;
         }
 
         .chart-axis-title {
-            font-size: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .chart-area {
+            fill: url(#chartTempArea);
         }
 
         .chart-bar {
-            fill: var(--accent-rain);
-            opacity: 0.85;
+            fill: url(#chartRainBar);
+            stroke: var(--chart-rain-stroke);
+            stroke-width: 0.75;
+            stroke-opacity: 0.45;
         }
 
         .chart-line {
             fill: none;
-            stroke: var(--accent-temp);
-            stroke-width: 2.5;
+            stroke: var(--chart-temp-line);
+            stroke-width: 2.75;
             stroke-linecap: round;
             stroke-linejoin: round;
         }
 
-        .chart-dots circle {
-            fill: var(--bg-surface);
-            stroke: var(--accent-temp);
-            stroke-width: 2;
+        .chart-dot-halo {
+            fill: var(--chart-dot-halo);
+            opacity: 0.9;
+        }
+
+        .chart-dot {
+            fill: var(--chart-dot-fill);
+            stroke: var(--chart-temp-line);
+            stroke-width: 2.25;
+        }
+
+        .chart-dot-group.is-active .chart-dot-halo {
+            opacity: 1;
+        }
+
+        .chart-label {
+            font-family: var(--font-main);
+            font-size: 11px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            paint-order: stroke;
+            stroke: var(--chart-label-halo);
+            stroke-width: 3px;
+            stroke-linejoin: round;
+            pointer-events: none;
+        }
+
+        .chart-label--temp {
+            fill: var(--chart-label-temp);
+        }
+
+        .chart-label--rain {
+            fill: var(--chart-label-rain);
         }
 
         .chart-x text {
-            fill: var(--text-secondary);
+            fill: var(--chart-axis-text);
             font-size: 12px;
+            font-weight: 500;
             font-family: var(--font-main);
         }
 
+        .chart-hover-band {
+            fill: var(--chart-hover-band);
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .chart-hover-line {
+            stroke: var(--chart-axis-line);
+            stroke-width: 1;
+            stroke-dasharray: 3 4;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .chart-stop-temp-top { stop-color: var(--chart-temp-area); stop-opacity: 0.28; }
+        .chart-stop-temp-bottom { stop-color: var(--chart-temp-area); stop-opacity: 0; }
+        .chart-stop-rain-top { stop-color: var(--chart-rain-fill); stop-opacity: 0.62; }
+        .chart-stop-rain-bottom { stop-color: var(--chart-rain-fill); stop-opacity: 0.14; }
+
+        .chart--compact .chart-axis text,
+        .chart--compact .chart-axis-title { font-size: 9.5px; }
+        .chart--compact .chart-x text { font-size: 10px; }
+        .chart--compact .chart-label { font-size: 10px; }
+
+        .chart-tooltip {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 6;
+            min-width: 180px;
+            max-width: min(260px, calc(100% - 16px));
+            padding: 10px 12px;
+            border-radius: 12px;
+            border: 1px solid var(--chart-tooltip-border);
+            background: var(--chart-tooltip-bg);
+            color: var(--chart-tooltip-text);
+            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.18);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            pointer-events: none;
+            font-size: 0.8rem;
+            line-height: 1.35;
+            will-change: transform;
+        }
+
+        .chart-tooltip[hidden] {
+            display: none;
+        }
+
+        .chart-tooltip-day {
+            font-weight: 700;
+            font-size: 0.85rem;
+            margin-bottom: 6px;
+        }
+
+        .chart-tooltip-cond {
+            color: var(--chart-tooltip-muted);
+            font-size: 0.76rem;
+            margin: -3px 0 6px;
+        }
+
+        .chart-tooltip-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        .chart-tooltip-row + .chart-tooltip-row {
+            margin-top: 4px;
+        }
+
+        .chart-tooltip-row .tooltip-label {
+            color: var(--chart-tooltip-muted);
+        }
+
+        .chart-tooltip-row strong {
+            margin-left: auto;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .tooltip-swatch {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex: 0 0 auto;
+        }
+
+        .tooltip-swatch--temp {
+            background: var(--chart-temp-line);
+        }
+
+        .tooltip-swatch--rain {
+            background: var(--chart-rain-fill);
+        }
+
+        .forecast-footer {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px 16px;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: var(--border-subtle);
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
+
         .chart-empty {
+            display: grid;
+            place-items: center;
+            height: 100%;
             margin: 0;
-            padding: 40px 0;
+            padding: 24px 0;
             text-align: center;
             color: var(--text-secondary);
         }
 
         .alert {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px 16px;
             padding: 12px 16px;
             margin-bottom: 16px;
-            border-radius: 14px;
+            border-radius: var(--radius-control);
             background: var(--bg-surface);
             border: var(--border-subtle);
             color: var(--text-primary);
             font-size: 0.95rem;
+        }
+
+        .alert[hidden] {
+            display: none;
+        }
+
+        .retry-btn {
+            padding: 6px 12px;
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            background: var(--bg-surface-hover);
+            color: var(--text-primary);
+            font: inherit;
+            font-size: 0.875rem;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .retry-btn:hover {
+            border-color: var(--accent-temp);
+        }
+
+        .chart-host:focus-visible {
+            outline: 2px solid var(--accent-temp);
+            outline-offset: 4px;
+            border-radius: var(--radius-control);
         }
 
         .cities-grid {
@@ -540,7 +915,7 @@
             font: inherit;
             background: var(--bg-surface-hover);
             border: var(--border-subtle);
-            border-radius: 14px;
+            border-radius: var(--radius-control);
             cursor: pointer;
         }
 
@@ -604,18 +979,6 @@
             color: var(--text-secondary);
         }
 
-        .site-footer {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
-            padding: 18px 24px;
-            color: var(--text-secondary);
-            font-size: 0.85rem;
-            border-top: var(--header-border);
-        }
-
         /* ==========================================================================
            Responsivo
            ========================================================================== */
@@ -677,7 +1040,7 @@
             }
 
             .chart-wrap {
-                height: 260px;
+                height: clamp(250px, 62vw, 300px);
             }
 
             .hero {
@@ -706,6 +1069,7 @@
             <li><a href="#" data-view="dashboard" class="active">Dashboard</a></li>
             <li><a href="#" data-view="cidades">Cidades</a></li>
             <li><a href="#" data-view="previsao">Previsão</a></li>
+            <li><a href="/map">Mapa</a></li>
         </ul>
     </nav>
 
@@ -717,13 +1081,15 @@
                 <path d="M16 16l4 4"></path>
             </svg>
             <input id="search-input" type="search" placeholder="Buscar cidade..." autocomplete="off"
-                   aria-label="Buscar cidade">
-            <div id="search-results" class="search-results" hidden></div>
+                   aria-label="Buscar cidade" role="combobox" aria-expanded="false"
+                   aria-controls="search-results" aria-autocomplete="list" aria-haspopup="listbox">
+            <ul id="search-results" class="search-results" role="listbox"
+                aria-label="Sugestões de cidades" hidden></ul>
         </div>
 
-        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Alternar tema">
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Mudar para tema escuro">
             <span id="theme-icon"></span>
-            <span id="theme-label">Lite mode</span>
+            <span id="theme-label">Claro</span>
         </button>
     </div>
 </header>
@@ -732,28 +1098,29 @@
 
     <!-- ============================ DASHBOARD ============================ -->
     <section id="view-dashboard" class="view active" aria-labelledby="dashboard-title">
-        <h1 id="dashboard-title" class="muted" style="font-size: 0.95rem; font-weight: 500; margin: 0 0 16px;">
-            Painel meteorológico
-        </h1>
+        <h1 id="dashboard-title" class="view-title">Painel meteorológico</h1>
 
-        <div id="dashboard-error" class="alert" role="alert" hidden></div>
+        <div id="dashboard-error" class="alert" role="alert" hidden>
+            <span id="dashboard-error-text"></span>
+            <button id="dashboard-retry" class="retry-btn" type="button">Tentar novamente</button>
+        </div>
 
         <div class="bento">
             <article class="card hero" aria-live="polite">
                 <div class="hero-top">
                     <div>
-                        <h2 class="city-name" id="city-name">—</h2>
-                        <p class="city-condition" id="city-condition">—</p>
+                        <h2 class="city-name" id="city-name"><span class="skeleton" aria-hidden="true"></span></h2>
+                        <p class="city-condition" id="city-condition"><span class="skeleton" aria-hidden="true"></span></p>
                     </div>
                     <div class="hero-icon" id="hero-icon"></div>
                 </div>
 
                 <div>
                     <div class="hero-temp">
-                        <span class="temp-value num" id="temp-value">—</span>
-                        <span class="temp-unit" id="temp-unit">°C</span>
+                        <span class="temp-value num" id="temp-value"><span class="skeleton skeleton--hero-temp" aria-hidden="true"></span></span>
+                        <span class="temp-unit" id="temp-unit" hidden>°C</span>
                     </div>
-                    <div class="hero-meta" id="updated">Atualizado: —</div>
+                    <div class="hero-meta" id="updated">A carregar…</div>
                 </div>
             </article>
 
@@ -766,7 +1133,7 @@
                         </svg>
                         Humidade
                     </span>
-                    <span class="metric-value num" id="metric-humidity">—</span>
+                    <span class="metric-value num" id="metric-humidity"><span class="skeleton" aria-hidden="true"></span></span>
                 </div>
 
                 <div class="card metric">
@@ -777,7 +1144,7 @@
                         </svg>
                         Vento
                     </span>
-                    <span class="metric-value num" id="metric-wind">—</span>
+                    <span class="metric-value num" id="metric-wind"><span class="skeleton" aria-hidden="true"></span></span>
                 </div>
 
                 <div class="card metric">
@@ -790,7 +1157,7 @@
                         </svg>
                         Pressão
                     </span>
-                    <span class="metric-value num" id="metric-pressure">—</span>
+                    <span class="metric-value num" id="metric-pressure"><span class="skeleton" aria-hidden="true"></span></span>
                 </div>
 
                 <div class="card metric">
@@ -801,7 +1168,7 @@
                         </svg>
                         Sensação Térmica
                     </span>
-                    <span class="metric-value num" id="metric-feels">—</span>
+                    <span class="metric-value num" id="metric-feels"><span class="skeleton" aria-hidden="true"></span></span>
                 </div>
 
                 <div class="card metric">
@@ -813,7 +1180,7 @@
                         </svg>
                         Visibilidade
                     </span>
-                    <span class="metric-value num" id="metric-visibility">—</span>
+                    <span class="metric-value num" id="metric-visibility"><span class="skeleton" aria-hidden="true"></span></span>
                 </div>
 
                 <div class="card metric">
@@ -825,22 +1192,35 @@
                         </svg>
                         Índice UV
                     </span>
-                    <span class="metric-value num" id="metric-uv">—</span>
+                    <span class="metric-value-group">
+                        <span class="metric-value num" id="metric-uv"><span class="skeleton" aria-hidden="true"></span></span>
+                        <span class="metric-note" id="metric-uv-level"></span>
+                    </span>
                 </div>
             </div>
         </div>
 
-        <article class="card forecast-card">
-            <div class="forecast-header">
-                <h2 id="forecast-title">Previsão para 5 dias</h2>
+        <article class="card forecast-card p-3 p-md-4 mt-3">
+            <div class="forecast-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="forecast-heading">
+                    <h2 id="forecast-title" class="mb-0">Previsão para 5 dias</h2>
+                    <div id="forecast-source" class="forecast-source"></div>
+                </div>
                 <div class="chart-legend">
-                    <span class="legend-item"><span class="legend-line"></span>Temperatura máxima</span>
-                    <span class="legend-item"><span class="legend-bar"></span>Chuva</span>
+                    <span class="legend-item"><span class="legend-line"></span>Temperatura máxima (°C)</span>
+                    <span class="legend-item"><span class="legend-bar"></span>Chuva (mm)</span>
                 </div>
             </div>
-            <div id="forecast-source" class="muted" style="font-size: 0.85rem; margin: -4px 0 8px;"></div>
-            <div class="chart-wrap">
-                <div id="chart"></div>
+            <div class="chart-wrap" id="chart-wrap">
+                <div id="chart" class="chart-host" data-mode="index" data-intersect="false"
+                     tabindex="0" role="group"
+                     aria-label="Gráfico de previsão dos próximos dias. Use as setas esquerda e direita para explorar cada dia."><span class="skeleton skeleton--block" aria-hidden="true"></span></div>
+                <div id="chart-tooltip" class="chart-tooltip" role="status" aria-live="polite" hidden></div>
+            </div>
+            <div id="chart-data" class="sr-only"></div>
+            <div class="forecast-footer">
+                <span>Weather MZ • Moçambique</span>
+                <span id="footer-source">—</span>
             </div>
         </article>
     </section>
@@ -849,7 +1229,7 @@
     <section id="view-cidades" class="view" aria-labelledby="cidades-title">
         <div class="card">
             <div class="forecast-header" style="padding: 20px 20px 0;">
-                <h2 id="cidades-title">Cidades</h2>
+                <h1 id="cidades-title" class="view-title">Cidades</h1>
                 <span class="muted" style="font-size: 0.9rem;">10 principais cidades de Moçambique</span>
             </div>
             <div id="cities-list" class="cities-grid"></div>
@@ -860,7 +1240,7 @@
     <section id="view-previsao" class="view" aria-labelledby="previsao-title">
         <div class="card">
             <div class="forecast-header" style="padding: 20px 20px 0;">
-                <h2 id="previsao-title">Previsão — <span id="forecast-city">—</span></h2>
+                <h1 id="previsao-title" class="view-title">Previsão — <span id="forecast-city">—</span></h1>
                 <span class="muted" style="font-size: 0.9rem;">Próximos 5 dias</span>
             </div>
             <div id="forecast-list" class="forecast-list"></div>
@@ -868,11 +1248,6 @@
     </section>
 
 </main>
-
-<footer class="site-footer">
-    <span>Weather MZ • Moçambique</span>
-    <span>Dados em tempo real</span>
-</footer>
 
 <noscript>
     <p style="padding: 16px; color: var(--text-primary);">Ative o JavaScript para ver o painel meteorológico.</p>
@@ -898,17 +1273,25 @@
         tempUnit: document.getElementById('temp-unit'),
         updated: document.getElementById('updated'),
         error: document.getElementById('dashboard-error'),
+        errorText: document.getElementById('dashboard-error-text'),
+        retryBtn: document.getElementById('dashboard-retry'),
         humidity: document.getElementById('metric-humidity'),
         wind: document.getElementById('metric-wind'),
         pressure: document.getElementById('metric-pressure'),
         feels: document.getElementById('metric-feels'),
         visibility: document.getElementById('metric-visibility'),
         uv: document.getElementById('metric-uv'),
+        uvLevel: document.getElementById('metric-uv-level'),
         chart: document.getElementById('chart'),
+        chartWrap: document.getElementById('chart-wrap'),
+        chartTooltip: document.getElementById('chart-tooltip'),
+        chartData: document.getElementById('chart-data'),
         forecastSource: document.getElementById('forecast-source'),
+        footerSource: document.getElementById('footer-source'),
         citiesList: document.getElementById('cities-list'),
         forecastCity: document.getElementById('forecast-city'),
         forecastList: document.getElementById('forecast-list'),
+        main: document.querySelector('main.shell'),
         views: Array.prototype.slice.call(document.querySelectorAll('.view')),
         navLinks: Array.prototype.slice.call(document.querySelectorAll('.main-nav a[data-view]'))
     };
@@ -919,8 +1302,15 @@
         days: [],
         view: 'dashboard',
         results: [],
-        searchTimer: null
+        activeResult: -1,
+        searchTimer: null,
+        dashboardController: null,
+        searchController: null
     };
+
+    var chartState = null;
+    var resizeFrame = null;
+    var tooltipHideTimer = null;
 
     var ICONS = {
         sun: '<circle cx="12" cy="12" r="4"></circle>' +
@@ -987,6 +1377,12 @@
         return n !== null && n >= -60 && n <= 60;
     }
 
+    function fixedPt(value, decimals) {
+        var n = num(value);
+        if (n === null) return '—';
+        return n.toFixed(decimals).replace('.', ',');
+    }
+
     function esc(value) {
         return String(value === null || value === undefined ? '' : value).replace(/[&<>"']/g, function (c) {
             return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -1037,22 +1433,26 @@
     function formatTemp(value) {
         var n = num(value);
         if (!validTemp(n)) return '—';
-        return n.toFixed(1) + '°C';
+        return fixedPt(n, 1) + ' °C';
     }
 
     function tempValue(value) {
         var n = num(value);
-        return validTemp(n) ? n.toFixed(1) : '—';
+        return validTemp(n) ? fixedPt(n, 1) : '—';
     }
 
     function formatRain(value) {
         var n = num(value);
-        return n === null ? '—' : n.toFixed(1) + ' mm';
+        return n === null ? '—' : fixedPt(n, 1) + ' mm';
     }
 
+    // A OWM devolve o vento em m/s; o público entende melhor km/h.
     function formatSpeed(value) {
         var n = num(value);
-        return n === null ? '—' : n.toFixed(1) + ' m/s';
+        if (n === null) return '—';
+        var kmh = n * 3.6;
+        var rounded = Math.round(kmh);
+        return (Math.abs(kmh - rounded) < 0.05 ? String(rounded) : fixedPt(kmh, 1)) + ' km/h';
     }
 
     function formatPressure(value) {
@@ -1068,26 +1468,28 @@
     function formatVisibility(value) {
         var n = num(value);
         if (n === null) return '—';
-        if (n >= 1000) return (n / 1000).toFixed(1) + ' km';
+        if (n >= 1000) return fixedPt(n / 1000, 1) + ' km';
         return Math.round(n) + ' m';
     }
 
     function formatUv(value) {
         var n = num(value);
-        return n === null ? '—' : n.toFixed(1);
+        return n === null ? '—' : fixedPt(n, 1);
     }
 
-    function formatAxis(value) {
-        return Math.abs(value - Math.round(value)) < 0.001 ? String(Math.round(value)) : value.toFixed(1);
+    function uvLevel(value) {
+        var n = num(value);
+        if (n === null) return null;
+        if (n < 3) return { label: 'Baixo', cls: '' };
+        if (n < 6) return { label: 'Moderado', cls: '' };
+        if (n < 8) return { label: 'Alto', cls: 'uv-level--high' };
+        if (n < 11) return { label: 'Muito alto', cls: 'uv-level--extreme' };
+        return { label: 'Extremo', cls: 'uv-level--extreme' };
     }
 
     function feelsLike(weather) {
         var direct = num(weather.feels_like);
-        if (validTemp(direct)) return direct;
-        var t = num(weather.temperature);
-        var h = num(weather.humidity);
-        if (t === null || h === null) return null;
-        return t - 0.55 * (100 - h);
+        return validTemp(direct) ? direct : null;
     }
 
     // ----------------------------------------------------------------------
@@ -1096,15 +1498,18 @@
     function applyTheme(theme, persist) {
         var next = theme === 'dark-z' ? 'dark-z' : 'lite';
         root.setAttribute('data-theme', next);
-        el.themeLabel.textContent = next === 'dark-z' ? 'Dark mode z' : 'Lite mode';
+        el.themeLabel.textContent = next === 'dark-z' ? 'Escuro' : 'Claro';
         el.themeIcon.innerHTML = iconSvg(next === 'dark-z' ? 'sun' : 'moon');
         el.themeToggle.setAttribute('aria-label',
-            next === 'dark-z' ? 'Ativar Lite mode' : 'Ativar Dark mode z');
+            next === 'dark-z' ? 'Mudar para tema claro' : 'Mudar para tema escuro');
         if (persist) {
             try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* ignore */ }
         }
-        // Repinta o gráfico com as novas cores variáveis
-        renderChart(state.days);
+        // Repinta o gráfico com as novas cores variáveis (só se já houver dados;
+        // durante o carregamento inicial mantém-se o skeleton)
+        if (state.days && state.days.length) {
+            renderChart(state.days);
+        }
     }
 
     // ----------------------------------------------------------------------
@@ -1129,22 +1534,263 @@
         return d;
     }
 
+    function clamp(value, min, max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    // Escala de temperatura: passos inteiros e limpos, múltiplos de 4 ou 5.
+    function niceTempScale(temps) {
+        var lo = Math.min.apply(null, temps);
+        var hi = Math.max.apply(null, temps);
+        var padLo = Math.floor(lo - 1.5);
+        var padHi = Math.ceil(hi + 1.5);
+        if (padHi - padLo < 4) padHi = padLo + 4;
+
+        var candidates = [4, 5, 8, 10, 12, 15, 16, 20, 24, 25, 30, 40, 50];
+        var best = null;
+        for (var i = 0; i < candidates.length; i++) {
+            var step = candidates[i];
+            var tMin = Math.floor(padLo / step) * step;
+            var tMax = Math.ceil(padHi / step) * step;
+            var intervals = Math.round((tMax - tMin) / step);
+            if (intervals < 2) continue;
+            if (intervals <= 5) {
+                best = { min: tMin, max: tMax, step: step, intervals: intervals };
+                break;
+            }
+        }
+        if (!best) {
+            var step2 = 10;
+            for (var j = 0; j < candidates.length; j++) {
+                if ((padHi - padLo) / candidates[j] <= 5) {
+                    step2 = candidates[j];
+                    break;
+                }
+            }
+            var min2 = Math.floor(padLo / step2) * step2;
+            var max2 = Math.ceil(padHi / step2) * step2;
+            if (Math.round((max2 - min2) / step2) < 2) max2 = min2 + step2 * 2;
+            best = { min: min2, max: max2, step: step2, intervals: Math.round((max2 - min2) / step2) };
+        }
+        return best;
+    }
+
+    // Escala de chuva: máximo ~1.3x o maior valor, arredondado a passos limpos.
+    function niceRainStep(value) {
+        if (!(value > 0)) return 1;
+        var exp = Math.floor(Math.log(value) / Math.LN10);
+        var base = Math.pow(10, exp);
+        var frac = value / base;
+        var mult = frac <= 1 ? 1 : frac <= 1.5 ? 1.5 : frac <= 2 ? 2 :
+            frac <= 2.5 ? 2.5 : frac <= 3 ? 3 : frac <= 4 ? 4 :
+            frac <= 5 ? 5 : frac <= 6 ? 6 : frac <= 8 ? 8 : 10;
+        return mult * base;
+    }
+
+    function niceRainScale(rains) {
+        var maxRain = Math.max.apply(null, rains);
+        if (!(maxRain > 0)) {
+            return { max: 8, step: 2, maxRain: 0 };
+        }
+        var step = niceRainStep((maxRain * 1.3) / 4);
+        if (step >= 1) step = Math.ceil(step);
+        return { max: step * 4, step: step, maxRain: maxRain };
+    }
+
+    function formatTempLabel(value) {
+        return Math.round(value) + '°';
+    }
+
+    function formatRainAxis(value) {
+        if (Math.abs(value - Math.round(value)) < 0.001) return Math.round(value) + ' mm';
+        return fixedPt(value, 1) + ' mm';
+    }
+
+    function formatRainLabelShort(value) {
+        var n = num(value);
+        if (n === null || n <= 0) return '';
+        return fixedPt(n, 1) + ' mm';
+    }
+
+    // Alternativa textual do gráfico para leitores de ecrã.
+    function renderChartTable(data) {
+        if (!el.chartData) return;
+        var rows = data.map(function (day) {
+            return '<tr><td>' + esc(day.day || '') + '</td>' +
+                '<td>' + esc(formatTemp(day.max_temp)) + '</td>' +
+                '<td>' + esc(formatRain(day.rainfall_mm)) + '</td>' +
+                '<td>' + esc(day.condition ? normalizeCondition(day.condition) : '—') + '</td></tr>';
+        }).join('');
+        el.chartData.innerHTML = '<table><caption>Previsão diária: temperatura máxima, chuva e condição</caption>' +
+            '<thead><tr><th scope="col">Dia</th><th scope="col">Temperatura máxima</th>' +
+            '<th scope="col">Chuva</th><th scope="col">Condição</th></tr></thead>' +
+            '<tbody>' + rows + '</tbody></table>';
+    }
+
+    function roundedTopBar(x, y, w, h, r) {
+        var rad = Math.min(r, w / 2, h);
+        return 'M ' + x.toFixed(1) + ' ' + (y + h).toFixed(1) +
+            ' L ' + x.toFixed(1) + ' ' + (y + rad).toFixed(1) +
+            ' Q ' + x.toFixed(1) + ' ' + y.toFixed(1) + ' ' + (x + rad).toFixed(1) + ' ' + y.toFixed(1) +
+            ' L ' + (x + w - rad).toFixed(1) + ' ' + y.toFixed(1) +
+            ' Q ' + (x + w).toFixed(1) + ' ' + y.toFixed(1) + ' ' + (x + w).toFixed(1) + ' ' + (y + rad).toFixed(1) +
+            ' L ' + (x + w).toFixed(1) + ' ' + (y + h).toFixed(1) + ' Z';
+    }
+
+    function hideChartTooltip() {
+        if (el.chartTooltip) el.chartTooltip.hidden = true;
+    }
+
+    function scheduleChartHide(delay) {
+        clearTimeout(tooltipHideTimer);
+        tooltipHideTimer = setTimeout(function () {
+            tooltipHideTimer = null;
+            setActiveDay(-1);
+            hideChartTooltip();
+        }, delay);
+    }
+
+    function setActiveDay(index) {
+        var st = chartState;
+        if (!st) return;
+        var changed = st.active !== index;
+        st.active = index;
+
+        if (index < 0 || !st.svg) {
+            if (st.hoverBand) st.hoverBand.style.visibility = 'hidden';
+            if (st.hoverLine) st.hoverLine.style.visibility = 'hidden';
+            st.dotGroups.forEach(function (group) {
+                group.classList.remove('is-active');
+                var halo = group.querySelector('.chart-dot-halo');
+                var dot = group.querySelector('.chart-dot');
+                if (halo) halo.setAttribute('r', '7');
+                if (dot) dot.setAttribute('r', '4');
+            });
+            return;
+        }
+
+        var cx = st.points[index].x;
+        var x = st.m.left + st.band * index;
+
+        if (st.hoverBand) {
+            st.hoverBand.setAttribute('x', x.toFixed(1));
+            st.hoverBand.setAttribute('width', st.band.toFixed(1));
+            st.hoverBand.style.visibility = 'visible';
+        }
+        if (st.hoverLine) {
+            st.hoverLine.setAttribute('x1', cx.toFixed(1));
+            st.hoverLine.setAttribute('x2', cx.toFixed(1));
+            st.hoverLine.style.visibility = 'visible';
+        }
+        if (changed) {
+            st.dotGroups.forEach(function (group, i) {
+                var active = i === index;
+                group.classList.toggle('is-active', active);
+                var halo = group.querySelector('.chart-dot-halo');
+                var dot = group.querySelector('.chart-dot');
+                if (halo) halo.setAttribute('r', active ? '11' : '7');
+                if (dot) dot.setAttribute('r', active ? '5.5' : '4');
+            });
+        }
+    }
+
+    function chartTooltipHtml(day) {
+        var rainValue = num(day.rainfall_mm);
+        var rainText = formatRain(rainValue === null ? 0 : Math.max(0, rainValue));
+        var cond = day.condition ? normalizeCondition(day.condition) : '';
+        return '<div class="chart-tooltip-day">' + esc(day.day || 'Dia') + '</div>' +
+            (cond ? '<div class="chart-tooltip-cond">' + esc(cond) + '</div>' : '') +
+            '<div class="chart-tooltip-row"><span class="tooltip-swatch tooltip-swatch--temp"></span>' +
+            '<span class="tooltip-label">Temperatura máx.</span><strong>' + esc(formatTemp(day.max_temp)) + '</strong></div>' +
+            '<div class="chart-tooltip-row"><span class="tooltip-swatch tooltip-swatch--rain"></span>' +
+            '<span class="tooltip-label">Chuva</span><strong>' + esc(rainText) + '</strong></div>';
+    }
+
+    function showChartTooltip(index, clientX, clientY) {
+        var st = chartState;
+        if (!st || !el.chartTooltip) return;
+        var day = st.data[index];
+        if (!day) return;
+
+        el.chartTooltip.innerHTML = chartTooltipHtml(day);
+        el.chartTooltip.hidden = false;
+
+        var wrapRect = el.chartWrap.getBoundingClientRect();
+        var px = typeof clientX === 'number'
+            ? clientX - wrapRect.left
+            : (st.points[index].x / st.W) * wrapRect.width;
+        var py = typeof clientY === 'number' ? clientY - wrapRect.top : wrapRect.height / 2;
+        var tw = el.chartTooltip.offsetWidth;
+        var th = el.chartTooltip.offsetHeight;
+
+        var left = px + 14;
+        if (left + tw > wrapRect.width - 8) left = px - tw - 14;
+        left = clamp(left, 8, Math.max(8, wrapRect.width - tw - 8));
+
+        var top = py - th - 14;
+        if (top < 8) top = py + 20;
+        top = clamp(top, 8, Math.max(8, wrapRect.height - th - 8));
+
+        el.chartTooltip.style.transform =
+            'translate(' + Math.round(left) + 'px, ' + Math.round(top) + 'px)';
+    }
+
+    function pointerIndex(clientX) {
+        var st = chartState;
+        if (!st || !st.svg) return -1;
+        var rect = st.svg.getBoundingClientRect();
+        if (!rect.width) return -1;
+        var vx = ((clientX - rect.left) / rect.width) * st.W;
+        var rel = (vx - st.m.left) / st.band;
+        if (rel < -0.5 || rel > st.n - 0.5) return -1;
+        return clamp(Math.floor(rel), 0, st.n - 1);
+    }
+
+    // Tooltip unificado por dia: equivale a mode: 'index', intersect: false.
+    function handleChartPointer(event) {
+        if (!chartState) return;
+        clearTimeout(tooltipHideTimer);
+        tooltipHideTimer = null;
+        var index = pointerIndex(event.clientX);
+        if (index < 0) {
+            setActiveDay(-1);
+            hideChartTooltip();
+            return;
+        }
+        setActiveDay(index);
+        showChartTooltip(index, event.clientX, event.clientY);
+    }
+
+    // Gráfico combinado em SVG nativo (mesma abordagem do ficheiro original).
     function renderChart(days) {
+        clearTimeout(tooltipHideTimer);
+        tooltipHideTimer = null;
+        chartState = null;
+        hideChartTooltip();
+
         var data = (days || []).filter(function (day) {
             var t = num(day && day.max_temp);
             return validTemp(t);
         });
 
         if (data.length < 2) {
-            el.chart.innerHTML = '<p class="chart-empty">Predição indisponível para gráfico.</p>';
+            el.chart.innerHTML = '<p class="chart-empty">Sem dados de previsão para mostrar.</p>';
+            if (el.chartData) el.chartData.innerHTML = '';
             return;
         }
 
-        var W = 800;
-        var H = 300;
-        var m = { top: 28, right: 68, bottom: 46, left: 68 };
+        var W = Math.max(300, Math.round(el.chart.clientWidth || 800));
+        var H = Math.max(240, Math.round(el.chart.clientHeight || 320));
+        var compact = W < 420;
+        var m = {
+            top: 48,
+            right: compact ? 52 : 64,
+            bottom: compact ? 34 : 38,
+            left: compact ? 42 : 52
+        };
         var pw = W - m.left - m.right;
         var ph = H - m.top - m.bottom;
+        var baseY = m.top + ph;
         var band = pw / data.length;
 
         var temps = data.map(function (day) { return num(day.max_temp); });
@@ -1153,43 +1799,62 @@
             return r === null ? 0 : Math.max(0, r);
         });
 
-        var tMin = Math.floor((Math.min.apply(null, temps) - 2) / 5) * 5;
-        var tMax = Math.ceil((Math.max.apply(null, temps) + 2) / 5) * 5;
-        if (tMax - tMin < 10) tMax = tMin + 10;
+        var tScale = niceTempScale(temps);
+        var rScale = niceRainScale(rains);
 
-        var rMax = Math.max(1, Math.ceil(Math.max.apply(null, rains)));
-        var ticks = 4;
+        function yTemp(v) {
+            return m.top + ph - ((v - tScale.min) / (tScale.max - tScale.min)) * ph;
+        }
+        function yRain(v) {
+            return m.top + ph - (v / rScale.max) * ph;
+        }
 
-        function yTemp(v) { return m.top + ph - ((v - tMin) / (tMax - tMin)) * ph; }
-        function yRain(v) { return m.top + ph - (v / rMax) * ph; }
+        var tempTicks = [];
+        for (var tv = tScale.min; tv <= tScale.max + 0.0001; tv += tScale.step) {
+            tempTicks.push(tv);
+        }
+        var rainTicks = [];
+        for (var ri = 0; ri <= 4; ri++) {
+            rainTicks.push(rScale.step * ri);
+        }
 
         var grid = '';
         var axisLeft = '';
         var axisRight = '';
 
-        for (var i = 0; i <= ticks; i++) {
-            var tv = tMin + ((tMax - tMin) * i) / ticks;
-            var rv = (rMax * i) / ticks;
-            var y = yTemp(tv);
+        // Grelha horizontal apenas para a temperatura (eixo esquerdo).
+        tempTicks.forEach(function (tick) {
+            var y = yTemp(tick);
+            grid += '<line x1="' + m.left + '" y1="' + y.toFixed(1) +
+                '" x2="' + (m.left + pw).toFixed(1) + '" y2="' + y.toFixed(1) + '"></line>';
+            axisLeft += '<text x="' + (m.left - 10) + '" y="' + (y + 4).toFixed(1) +
+                '" text-anchor="end">' + formatTempLabel(tick) + '</text>';
+        });
 
-            grid += '<line x1="' + m.left + '" y1="' + y.toFixed(1) + '" x2="' + (m.left + pw) +
-                '" y2="' + y.toFixed(1) + '"></line>';
-            axisLeft += '<text x="' + (m.left - 12) + '" y="' + (y + 4).toFixed(1) +
-                '" text-anchor="end">' + formatAxis(tv) + '</text>';
-            axisRight += '<text x="' + (m.left + pw + 12) + '" y="' + (y + 4).toFixed(1) +
-                '" text-anchor="start">' + formatAxis(rv) + '</text>';
-        }
+        // Eixo direito (chuva em mm): apenas rótulos, sem linhas de grelha.
+        rainTicks.forEach(function (tick) {
+            var y = yRain(tick);
+            axisRight += '<text x="' + (m.left + pw + 10).toFixed(1) + '" y="' + (y + 4).toFixed(1) +
+                '" text-anchor="start">' + formatRainAxis(tick) + '</text>';
+        });
 
         var bars = '';
+        var barTops = [];
         data.forEach(function (day, index) {
+            var rain = rains[index];
             var cx = m.left + band * index + band / 2;
-            var bw = Math.min(30, band * 0.42);
+            if (rain <= 0) {
+                barTops.push(null);
+                return; // 0 mm: sem barra residual na base
+            }
+            var bw = Math.max(10, Math.min(28, band * 0.36));
             var x = cx - bw / 2;
-            var y = yRain(rains[index]);
-            var h = Math.max(0, m.top + ph - y);
-            bars += '<rect class="chart-bar" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) +
-                '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3">' +
-                '<title>' + esc(day.day || ('Dia ' + (index + 1))) + ': ' + formatRain(rains[index]) + '</title></rect>';
+            var y = yRain(rain);
+            var h = Math.max(2, baseY - y);
+            y = baseY - h;
+            barTops.push(y);
+            bars += '<path class="chart-bar" data-index="' + index + '" d="' +
+                roundedTopBar(x, y, bw, h, Math.min(6, bw / 2)) + '"></path>';
         });
 
         var points = data.map(function (day, index) {
@@ -1200,37 +1865,114 @@
         });
 
         var line = smoothPath(points);
+        var areaD = line +
+            ' L ' + points[points.length - 1].x.toFixed(1) + ' ' + baseY.toFixed(1) +
+            ' L ' + points[0].x.toFixed(1) + ' ' + baseY.toFixed(1) + ' Z';
+
         var dots = '';
+        points.forEach(function (p, index) {
+            dots += '<g class="chart-dot-group" data-index="' + index + '">' +
+                '<circle class="chart-dot-halo" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="7"></circle>' +
+                '<circle class="chart-dot" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4"></circle>' +
+                '</g>';
+        });
+
+        // Rótulos diretos: temperatura acima do ponto, chuva acima da barra.
+        // Se os dois textos do mesmo dia colidirem, a temperatura sobe.
+        var labels = '';
         data.forEach(function (day, index) {
-            dots += '<circle cx="' + points[index].x.toFixed(1) + '" cy="' + points[index].y.toFixed(1) +
-                '" r="3.5"><title>' + esc(day.day || '') + ': ' + formatTemp(day.max_temp) + '</title></circle>';
+            var cx = points[index].x;
+            var tempY = points[index].y - 11;
+            var rain = rains[index];
+            var rainText = '';
+
+            if (rain > 0 && barTops[index] !== null) {
+                rainText = formatRainLabelShort(rain);
+                var rainLabelY = barTops[index] - 7;
+                if (Math.abs(tempY - rainLabelY) < 14) {
+                    tempY = rainLabelY - 15;
+                }
+                labels += '<text class="chart-label chart-label--rain" x="' + cx.toFixed(1) +
+                    '" y="' + rainLabelY.toFixed(1) + '" text-anchor="middle">' +
+                    esc(rainText) + '</text>';
+            }
+
+            tempY = Math.max(compact ? 24 : 26, tempY);
+            labels += '<text class="chart-label chart-label--temp" x="' + cx.toFixed(1) +
+                '" y="' + tempY.toFixed(1) + '" text-anchor="middle">' +
+                esc(formatTempLabel(temps[index])) + '</text>';
         });
 
         var xLabels = '';
         data.forEach(function (day, index) {
             var cx = m.left + band * index + band / 2;
-            xLabels += '<text x="' + cx.toFixed(1) + '" y="' + (m.top + ph + 24) +
+            xLabels += '<text x="' + cx.toFixed(1) + '" y="' + (baseY + 22).toFixed(1) +
                 '" text-anchor="middle">' + esc(day.day || ('Dia ' + (index + 1))) + '</text>';
         });
 
-        var titles =
-            '<text class="chart-axis-title" transform="translate(18 ' + (m.top + ph / 2) +
-            ') rotate(-90)" text-anchor="middle">Temperatura máxima (°C)</text>' +
-            '<text class="chart-axis-title" transform="translate(' + (W - 16) + ' ' + (m.top + ph / 2) +
-            ') rotate(90)" text-anchor="middle">Chuva (mm)</text>';
+        var axisTitles =
+            '<text class="chart-axis-title" x="' + m.left + '" y="16" text-anchor="start">Temperatura máxima (°C)</text>' +
+            '<text class="chart-axis-title" x="' + (m.left + pw).toFixed(1) +
+            '" y="16" text-anchor="end">Chuva (mm)</text>';
 
-        el.chart.innerHTML =
-            '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" ' +
-            'aria-label="Gráfico combinado de temperatura máxima e chuva por dia">' +
-            '<g>' + grid + '</g>' +
+        // Ordem de pintura SVG: o que vem depois fica à frente.
+        // Barras (order: 2) são desenhadas antes da temperatura (order: 1).
+        var svg =
+            '<svg class="chart' + (compact ? ' chart--compact' : '') + '" viewBox="0 0 ' + W + ' ' + H +
+            '" width="' + W + '" height="' + H + '" role="img" aria-label="' +
+            'Gráfico combinado de temperatura máxima e chuva para os próximos ' + data.length + ' dias">' +
+            '<defs>' +
+            '<clipPath id="chartPlotClip"><rect x="' + m.left + '" y="' + m.top +
+            '" width="' + pw.toFixed(1) + '" height="' + ph.toFixed(1) + '"></rect></clipPath>' +
+            '<linearGradient id="chartTempArea" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0%" class="chart-stop-temp-top"></stop>' +
+            '<stop offset="100%" class="chart-stop-temp-bottom"></stop>' +
+            '</linearGradient>' +
+            '<linearGradient id="chartRainBar" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0%" class="chart-stop-rain-top"></stop>' +
+            '<stop offset="100%" class="chart-stop-rain-bottom"></stop>' +
+            '</linearGradient>' +
+            '</defs>' +
+            '<g class="chart-grid">' + grid +
+            '<line class="chart-baseline" x1="' + m.left + '" y1="' + baseY.toFixed(1) +
+            '" x2="' + (m.left + pw).toFixed(1) + '" y2="' + baseY.toFixed(1) + '"></line></g>' +
+            '<rect class="chart-hover-band" x="0" y="' + m.top + '" width="' + band.toFixed(1) +
+            '" height="' + ph.toFixed(1) + '" rx="8"></rect>' +
+            '<g class="chart-bars" data-order="2" style="order: 2">' + bars + '</g>' +
+            '<g class="chart-temp" data-order="1" style="order: 1">' +
+            '<path class="chart-area" clip-path="url(#chartPlotClip)" d="' + areaD + '"></path>' +
+            '<path class="chart-line" d="' + line + '"></path>' +
+            '<g class="chart-dots">' + dots + '</g></g>' +
+            '<line class="chart-hover-line" x1="0" y1="' + m.top + '" x2="0" y2="' + baseY.toFixed(1) + '"></line>' +
+            '<g class="chart-labels">' + labels + '</g>' +
             '<g class="chart-axis chart-axis--left">' + axisLeft + '</g>' +
             '<g class="chart-axis chart-axis--right">' + axisRight + '</g>' +
-            titles +
-            '<g class="chart-bars">' + bars + '</g>' +
-            '<path class="chart-line" d="' + line + '"></path>' +
-            '<g class="chart-dots">' + dots + '</g>' +
             '<g class="chart-x">' + xLabels + '</g>' +
+            axisTitles +
             '</svg>';
+
+        el.chart.innerHTML = svg;
+        renderChartTable(data);
+
+        chartState = {
+            W: W,
+            H: H,
+            m: m,
+            pw: pw,
+            ph: ph,
+            baseY: baseY,
+            band: band,
+            n: data.length,
+            data: data,
+            temps: temps,
+            rains: rains,
+            points: points,
+            active: -1,
+            svg: el.chart.querySelector('svg.chart'),
+            hoverBand: el.chart.querySelector('.chart-hover-band'),
+            hoverLine: el.chart.querySelector('.chart-hover-line'),
+            dotGroups: Array.prototype.slice.call(el.chart.querySelectorAll('.chart-dot-group'))
+        };
     }
 
     // ----------------------------------------------------------------------
@@ -1259,112 +2001,222 @@
 
         setText(el.humidity, formatPercent(weather.humidity));
         setText(el.wind, formatSpeed(weather.wind_speed));
+        var windMs = num(weather.wind_speed);
+        el.wind.title = windMs === null ? '' : 'Velocidade do vento: ' + fixedPt(windMs, 1) + ' m/s';
         setText(el.pressure, formatPressure(weather.pressure));
 
         var feels = feelsLike(weather);
         setText(el.feels, formatTemp(feels));
-        el.feels.title = (feels !== null && num(weather.feels_like) === null)
-            ? 'Estimativa a partir de temperatura e humidade'
-            : '';
+        el.feels.title = feels === null ? 'Sensação térmica indisponível para esta cidade.' : '';
 
         setText(el.visibility, formatVisibility(weather.visibility));
         el.visibility.title = num(weather.visibility) === null
-            ? 'Não disponível no endpoint atual'
+            ? 'Visibilidade indisponível para esta cidade.'
             : '';
 
         setText(el.uv, formatUv(weather.uvi));
-        el.uv.title = num(weather.uvi) === null
-            ? 'Índice UV não disponível neste endpoint'
-            : '';
+        var uv = uvLevel(weather.uvi);
+        if (el.uvLevel) {
+            el.uvLevel.textContent = uv ? uv.label : '';
+            el.uvLevel.className = 'metric-note' + (uv && uv.cls ? ' ' + uv.cls : '');
+        }
+        el.uv.title = uv ? 'Índice UV (OpenWeatherMap)' : 'Índice UV indisponível para esta cidade.';
 
         setText(el.forecastSource, weather.is_mock
             ? 'Dados simulados (modo desenvolvimento)'
             : 'Dados da OpenWeatherMap');
+        setText(el.footerSource, weather.is_mock
+            ? 'Dados simulados — sem chave da API'
+            : 'Dados da OpenWeatherMap');
 
         renderChart(state.days);
+    }
+
+    // Substitui os skeletons iniciais quando não há dados para mostrar.
+    function renderUnavailable() {
+        setText(el.cityName, '—');
+        setText(el.cityCondition, '—');
+        el.heroIcon.innerHTML = '';
+        el.tempValue.textContent = '—';
+        el.tempUnit.hidden = true;
+        setText(el.updated, 'Atualizado: —');
+        [el.humidity, el.wind, el.pressure, el.feels, el.visibility, el.uv].forEach(function (node) {
+            setText(node, '—');
+            node.title = '';
+        });
+        if (el.uvLevel) {
+            el.uvLevel.textContent = '';
+            el.uvLevel.className = 'metric-note';
+        }
+        el.chart.innerHTML = '<p class="chart-empty">Não foi possível carregar a previsão.</p>';
+        if (el.chartData) el.chartData.innerHTML = '';
+        setText(el.forecastSource, '');
+        setText(el.footerSource, '—');
+    }
+
+    function setBusy(busy) {
+        if (el.main) el.main.setAttribute('aria-busy', busy ? 'true' : 'false');
     }
 
     // ----------------------------------------------------------------------
     // Dados
     // ----------------------------------------------------------------------
     function showError(message) {
-        el.error.textContent = message || 'Erro desconhecido.';
+        setText(el.errorText, message || 'Erro desconhecido.');
         el.error.hidden = false;
     }
 
     function hideError() {
         el.error.hidden = true;
-        el.error.textContent = '';
+        setText(el.errorText, '');
     }
 
     async function loadDashboard(cityKey) {
         hideError();
         var city = cityKey || state.city;
+
+        if (state.dashboardController) state.dashboardController.abort();
+        var controller = ('AbortController' in window) ? new AbortController() : null;
+        state.dashboardController = controller;
+
+        setBusy(true);
+        if (state.weather) {
+            // Atualização de uma cidade já carregada: manter dados visíveis
+            setText(el.updated, 'A atualizar…');
+        }
+
         try {
-            var response = await fetch('/api/dashboard?city=' + encodeURIComponent(city), {
-                headers: { Accept: 'application/json' }
-            });
+            var options = { headers: { Accept: 'application/json' } };
+            if (controller) options.signal = controller.signal;
+            var response = await fetch('/api/dashboard?city=' + encodeURIComponent(city), options);
             var payload = await response.json();
-            if (!payload.success || !payload.data) {
-                throw new Error(payload.error || 'Não foi possível carregar o painel.');
+            if (!response.ok || !payload.success || !payload.data) {
+                var appError = new Error(payload.error || 'Não foi possível carregar o painel.');
+                appError.isAppError = true;
+                throw appError;
             }
+            if (state.dashboardController !== controller) return;
+
             var weather = payload.data;
             state.weather = weather;
             state.city = weather.city_key || city;
             state.days = Array.isArray(weather.forecast) ? weather.forecast : [];
             renderDashboard(weather);
-            showView('dashboard');
             if (history.replaceState) {
                 history.replaceState(null, '', '/?city=' + encodeURIComponent(state.city));
             }
         } catch (err) {
-            showError(err.message || 'Erro de conexão com o servidor.');
+            if (err && err.name === 'AbortError') return;
+            if (state.dashboardController !== controller) return;
+            if (!state.weather) renderUnavailable();
+            showError(err && err.isAppError
+                ? err.message
+                : 'Não foi possível contactar o servidor. Verifique a ligação e tente novamente.');
+        } finally {
+            if (state.dashboardController === controller) {
+                state.dashboardController = null;
+                setBusy(false);
+            }
         }
     }
 
     function hideResults() {
         el.searchResults.hidden = true;
         el.searchResults.innerHTML = '';
+        el.searchInput.setAttribute('aria-expanded', 'false');
+        el.searchInput.removeAttribute('aria-activedescendant');
         state.results = [];
+        state.activeResult = -1;
+    }
+
+    function setActiveResult(index) {
+        if (!state.results.length) {
+            state.activeResult = -1;
+            return;
+        }
+        state.activeResult = ((index % state.results.length) + state.results.length) % state.results.length;
+        var options = el.searchResults.querySelectorAll('[role="option"]');
+        Array.prototype.forEach.call(options, function (node, i) {
+            var active = i === state.activeResult;
+            node.setAttribute('aria-selected', active ? 'true' : 'false');
+            if (active) {
+                el.searchInput.setAttribute('aria-activedescendant', node.id);
+                if (node.scrollIntoView) node.scrollIntoView({ block: 'nearest' });
+            }
+        });
     }
 
     function renderResults(items) {
-        if (!items || !items.length) {
-            el.searchResults.innerHTML = '<div class="search-empty">Sem resultados</div>';
+        el.searchResults.innerHTML = '';
+        state.results = items || [];
+        state.activeResult = -1;
+
+        if (!state.results.length) {
+            var empty = document.createElement('li');
+            empty.className = 'search-empty';
+            empty.setAttribute('role', 'presentation');
+            empty.textContent = 'Sem resultados.';
+            el.searchResults.appendChild(empty);
             el.searchResults.hidden = false;
+            el.searchInput.setAttribute('aria-expanded', 'true');
+            el.searchInput.removeAttribute('aria-activedescendant');
             return;
         }
-        el.searchResults.innerHTML = items.map(function (city) {
-            return '<button type="button" class="search-item" data-key="' + esc(city.key) + '">' +
-                '<span>' + esc(city.name) + '</span>' +
-                '<span class="search-meta">' + esc(city.province || '') + '</span>' +
-                '</button>';
-        }).join('');
+
+        state.results.forEach(function (city, index) {
+            var item = document.createElement('li');
+            item.id = 'search-option-' + index;
+            item.className = 'search-item';
+            item.setAttribute('role', 'option');
+            item.setAttribute('data-key', city.key);
+            item.setAttribute('aria-selected', 'false');
+
+            var name = document.createElement('span');
+            name.textContent = city.name;
+            item.appendChild(name);
+
+            var meta = document.createElement('span');
+            meta.className = 'search-meta';
+            meta.textContent = city.province || '';
+            item.appendChild(meta);
+
+            el.searchResults.appendChild(item);
+        });
+
         el.searchResults.hidden = false;
-        state.results = items;
+        el.searchInput.setAttribute('aria-expanded', 'true');
+        setActiveResult(0);
     }
 
     async function searchCities(query) {
+        if (state.searchController) state.searchController.abort();
+        var controller = ('AbortController' in window) ? new AbortController() : null;
+        state.searchController = controller;
         try {
-            var response = await fetch('/api/search?q=' + encodeURIComponent(query), {
-                headers: { Accept: 'application/json' }
-            });
+            var options = { headers: { Accept: 'application/json' } };
+            if (controller) options.signal = controller.signal;
+            var response = await fetch('/api/search?q=' + encodeURIComponent(query), options);
             var payload = await response.json();
+            if (state.searchController !== controller) return;
             renderResults(payload.data || []);
         } catch (err) {
+            if (err && err.name === 'AbortError') return;
             hideResults();
+        } finally {
+            if (state.searchController === controller) state.searchController = null;
         }
     }
 
     function selectCity(cityKey) {
         hideResults();
         el.searchInput.value = '';
+        showView('dashboard');
         loadDashboard(cityKey);
     }
 
     async function loadCities() {
         try {
-            var response = await fetch('/api/cidades', { headers: { Accept: 'application/json' } });
+            var response = await fetch('/api/cities', { headers: { Accept: 'application/json' } });
             var payload = await response.json();
             var cities = (payload.data && payload.data.cities) || [];
             el.citiesList.innerHTML = cities.map(function (city) {
@@ -1415,12 +2267,19 @@
         el.navLinks.forEach(function (link) {
             link.classList.toggle('active', link.getAttribute('data-view') === view);
         });
-        if (view === 'cidades') {
+        if (view === 'dashboard') {
+            if (state.days && state.days.length) {
+                // Recalcula com a largura real quando o dashboard volta a ficar visível
+                requestAnimationFrame(function () {
+                    if (state.view === 'dashboard') renderChart(state.days);
+                });
+            } else if (!state.weather) {
+                loadDashboard(state.city);
+            }
+        } else if (view === 'cidades') {
             loadCities();
         } else if (view === 'previsao') {
             loadForecastView();
-        } else if (!state.weather) {
-            loadDashboard(state.city);
         }
     }
 
@@ -1455,11 +2314,25 @@
         });
 
         el.searchInput.addEventListener('keydown', function (event) {
-            if (event.key === 'Enter' && state.results.length) {
-                selectCity(state.results[0].key);
+            if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                if (state.results.length) setActiveResult(state.activeResult + 1);
+            } else if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                if (state.results.length) setActiveResult(state.activeResult - 1);
+            } else if (event.key === 'Enter') {
+                if (state.results.length) {
+                    event.preventDefault();
+                    var chosen = state.results[state.activeResult >= 0 ? state.activeResult : 0];
+                    selectCity(chosen.key);
+                }
             } else if (event.key === 'Escape') {
                 hideResults();
             }
+        });
+
+        el.retryBtn.addEventListener('click', function () {
+            loadDashboard(state.city);
         });
 
         el.searchResults.addEventListener('click', function (event) {
@@ -1473,6 +2346,76 @@
 
         document.addEventListener('keydown', function (event) {
             if (event.key === 'Escape') hideResults();
+        });
+
+        // Tooltip unificado do gráfico (mode: 'index', intersect: false)
+        el.chart.addEventListener('pointermove', handleChartPointer);
+        el.chart.addEventListener('pointerdown', handleChartPointer);
+        el.chart.addEventListener('pointerleave', function (event) {
+            if (event.pointerType === 'touch') {
+                // Em toque, mantém o tooltip legível por alguns segundos
+                scheduleChartHide(2600);
+            } else {
+                setActiveDay(-1);
+                hideChartTooltip();
+            }
+        });
+        el.chart.addEventListener('pointercancel', function (event) {
+            if (event.pointerType === 'touch') {
+                scheduleChartHide(2600);
+            } else {
+                setActiveDay(-1);
+                hideChartTooltip();
+            }
+        });
+
+        // Exploração do gráfico por teclado (setas, Home, End, Escape)
+        el.chart.addEventListener('focus', function () {
+            if (chartState && chartState.data.length) {
+                clearTimeout(tooltipHideTimer);
+                tooltipHideTimer = null;
+                setActiveDay(0);
+                showChartTooltip(0);
+            }
+        });
+        el.chart.addEventListener('blur', function () {
+            setActiveDay(-1);
+            hideChartTooltip();
+        });
+        el.chart.addEventListener('keydown', function (event) {
+            if (!chartState || !chartState.data.length) return;
+            var last = chartState.data.length - 1;
+            var current = chartState.active;
+            var target = null;
+            if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+                target = current < 0 ? 0 : Math.min(last, current + 1);
+            } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+                target = current < 0 ? 0 : Math.max(0, current - 1);
+            } else if (event.key === 'Home') {
+                target = 0;
+            } else if (event.key === 'End') {
+                target = last;
+            } else if (event.key === 'Escape') {
+                setActiveDay(-1);
+                hideChartTooltip();
+                return;
+            }
+            if (target !== null) {
+                event.preventDefault();
+                clearTimeout(tooltipHideTimer);
+                tooltipHideTimer = null;
+                setActiveDay(target);
+                showChartTooltip(target);
+            }
+        });
+
+        // Redesenha o SVG no tamanho real do contentor quando a janela muda
+        window.addEventListener('resize', function () {
+            if (resizeFrame) cancelAnimationFrame(resizeFrame);
+            resizeFrame = requestAnimationFrame(function () {
+                resizeFrame = null;
+                if (state.days && state.days.length) renderChart(state.days);
+            });
         });
     }
 
