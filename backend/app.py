@@ -102,7 +102,11 @@ def _build_session() -> requests.Session:
         retry = Retry(allowed_methods=frozenset(["GET"]), **retry_defaults)
     except TypeError:  # urllib3 < 1.26 usa method_whitelist
         retry = Retry(method_whitelist=frozenset(["GET"]), **retry_defaults)
-    session.mount("https://", HTTPAdapter(max_retries=retry))
+    # Pool alargado: o browser pede rajadas de ~30 tiles em simultâneo
+    # (o padrão é 10, o que descarta e recria ligações sem parar).
+    adapter = HTTPAdapter(max_retries=retry, pool_connections=32, pool_maxsize=32)
+    session.mount("https://", adapter)
+    session.mount("http://", adapter)
     return session
 
 
